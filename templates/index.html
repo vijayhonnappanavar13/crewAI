@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Study Assistant | CrewAI & Pinecone</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/static/css/style.css">
+    <!-- Marked.js for Markdown rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Top Navigation Header -->
+        <header class="app-header">
+            <div class="brand">
+                <div class="brand-icon">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                </div>
+                <div class="brand-text">
+                    <h1>AI Study Assistant</h1>
+                    <span class="sub-title">Powered by <strong class="highlight">CrewAI</strong> &amp; <strong class="highlight">Pinecone</strong></span>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <div class="status-badge" id="vectorStoreStatusBadge">
+                    <i class="fa-solid fa-database"></i> <span id="vectorModeText">Checking...</span>
+                </div>
+                <button class="btn btn-icon" id="openSettingsBtn" title="System Settings">
+                    <i class="fa-solid fa-gear"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Body Layout -->
+        <main class="main-layout">
+            <!-- Sidebar: Study Materials & Indexing -->
+            <aside class="sidebar">
+                <div class="sidebar-section">
+                    <h3><i class="fa-solid fa-cloud-arrow-up"></i> Upload Study Material</h3>
+                    <div class="dropzone" id="pdfDropzone">
+                        <input type="file" id="pdfFileInput" accept=".pdf" hidden>
+                        <div class="dropzone-content">
+                            <i class="fa-solid fa-file-pdf drop-icon"></i>
+                            <p class="drop-title">Drag & drop your PDF here</p>
+                            <p class="drop-subtitle">or click to browse files</p>
+                            <span class="file-spec">Supports PDF documents up to 32MB</span>
+                        </div>
+                        <div class="upload-progress" id="uploadProgress" style="display: none;">
+                            <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+                            <span class="progress-text" id="progressText">Processing document &amp; generating embeddings...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <div class="section-header">
+                        <h3><i class="fa-solid fa-book-open"></i> Study Documents</h3>
+                        <span class="badge" id="docCountBadge">0 files</span>
+                    </div>
+                    <div class="document-list" id="documentList">
+                        <div class="empty-state">
+                            <i class="fa-regular fa-folder-open"></i>
+                            <p>No study documents uploaded yet.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sidebar-section kb-stats-card">
+                    <h4><i class="fa-solid fa-chart-simple"></i> Knowledge Base Info</h4>
+                    <div class="stat-row">
+                        <span>Vector Index:</span>
+                        <strong id="statIndexName">study-assistant-index</strong>
+                    </div>
+                    <div class="stat-row">
+                        <span>Total Embeddings:</span>
+                        <strong id="statTotalVectors">0 chunks</strong>
+                    </div>
+                    <div class="stat-row">
+                        <span>Embedding Model:</span>
+                        <strong>all-MiniLM-L6-v2 (384d)</strong>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Content: AI Agents Workspace & Interactive Chat -->
+            <section class="workspace">
+                <!-- Agent Architecture Header Bar -->
+                <div class="agent-bar">
+                    <div class="agent-card" id="agentResearch">
+                        <div class="agent-icon"><i class="fa-solid fa-magnifying-glass"></i></div>
+                        <div class="agent-info">
+                            <span class="agent-name">Research Agent</span>
+                            <span class="agent-role">Knowledge Retrieval</span>
+                        </div>
+                        <div class="agent-status-dot"></div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right agent-arrow"></i>
+
+                    <div class="agent-card" id="agentAnalysis">
+                        <div class="agent-icon"><i class="fa-solid fa-brain"></i></div>
+                        <div class="agent-info">
+                            <span class="agent-name">Analysis Agent</span>
+                            <span class="agent-role">Synthesize &amp; Explain</span>
+                        </div>
+                        <div class="agent-status-dot"></div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right agent-arrow"></i>
+
+                    <div class="agent-card" id="agentReview">
+                        <div class="agent-icon"><i class="fa-solid fa-shield-halved"></i></div>
+                        <div class="agent-info">
+                            <span class="agent-name">Review Agent</span>
+                            <span class="agent-role">Fact-Check &amp; Verify</span>
+                        </div>
+                        <div class="agent-status-dot"></div>
+                    </div>
+                </div>
+
+                <!-- Chat Messages Stream -->
+                <div class="chat-container" id="chatContainer">
+                    <div class="welcome-card">
+                        <div class="welcome-icon"><i class="fa-solid fa-robot"></i></div>
+                        <h2>Welcome to your AI Study Assistant!</h2>
+                        <p>Upload your course notes, textbooks, or research papers on the left panel. Ask any question and your CrewAI agents will analyze, synthesize, and verify answers directly from your study documents.</p>
+                        
+                        <div class="sample-queries">
+                            <span>Suggested Questions:</span>
+                            <div class="chips">
+                                <button class="chip-btn" data-query="Summarize the main concepts covered in the document.">Summarize main concepts</button>
+                                <button class="chip-btn" data-query="What are the key definitions and formulas mentioned?">Key definitions &amp; formulas</button>
+                                <button class="chip-btn" data-query="Explain the core theories with examples.">Core theories &amp; examples</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active Workflow Live Progress Indicator -->
+                <div class="workflow-stepper" id="workflowStepper" style="display: none;">
+                    <div class="step-item" id="stepSearch">
+                        <div class="step-icon"><i class="fa-solid fa-database"></i></div>
+                        <span>1. Pinecone Vector Search</span>
+                    </div>
+                    <div class="step-line"></div>
+                    <div class="step-item" id="stepResearch">
+                        <div class="step-icon"><i class="fa-solid fa-magnifying-glass"></i></div>
+                        <span>2. Research Agent</span>
+                    </div>
+                    <div class="step-line"></div>
+                    <div class="step-item" id="stepAnalysis">
+                        <div class="step-icon"><i class="fa-solid fa-brain"></i></div>
+                        <span>3. Analysis Agent</span>
+                    </div>
+                    <div class="step-line"></div>
+                    <div class="step-item" id="stepReview">
+                        <div class="step-icon"><i class="fa-solid fa-shield-halved"></i></div>
+                        <span>4. Review Agent</span>
+                    </div>
+                </div>
+
+                <!-- Query Input Box -->
+                <div class="chat-input-area">
+                    <form id="queryForm" class="input-wrapper">
+                        <textarea id="queryInput" placeholder="Ask a question about your study materials..." rows="1"></textarea>
+                        <button type="submit" class="btn btn-primary btn-send" id="sendBtn">
+                            <i class="fa-solid fa-paper-plane"></i>
+                        </button>
+                    </form>
+                </div>
+            </section>
+        </main>
+
+        <!-- System Settings Modal -->
+        <div class="modal-overlay" id="settingsModal" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3><i class="fa-solid fa-sliders"></i> Configuration &amp; API Settings</h3>
+                    <button class="btn-close" id="closeSettingsBtn">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <form id="settingsForm">
+                        <div class="form-group">
+                            <label for="pineconeApiKey">Pinecone API Key</label>
+                            <input type="password" id="pineconeApiKey" placeholder="Enter Pinecone API Key (or leave blank for local store)">
+                            <small>Get your free key from <a href="https://app.pinecone.io" target="_blank">app.pinecone.io</a></small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="pineconeIndexName">Pinecone Index Name</label>
+                            <input type="text" id="pineconeIndexName" value="study-assistant-index">
+                        </div>
+
+                        <hr>
+
+                        <div class="form-group">
+                            <label for="llmProvider">LLM Provider</label>
+                            <select id="llmProvider">
+                                <option value="ollama">Ollama (Local LLM)</option>
+                                <option value="openai">OpenAI GPT-4o</option>
+                                <option value="gemini">Google Gemini</option>
+                                <option value="mock">Fallback / Fast Mode</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group" id="ollamaSettingsGroup">
+                            <label for="ollamaModel">Ollama Model Name</label>
+                            <input type="text" id="ollamaModel" value="llama3">
+                            <label for="ollamaBaseUrl">Ollama Server Base URL</label>
+                            <input type="text" id="ollamaBaseUrl" value="http://localhost:11434">
+                        </div>
+
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" id="cancelSettingsBtn">Cancel</button>
+                            <button type="submit" class="btn btn-primary">Save Settings</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom App JS -->
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

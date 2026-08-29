@@ -1,0 +1,10 @@
+flask>=3.0.0
+flask-cors>=4.0.0
+crewai>=1.0.0
+pinecone-client>=5.0.0
+sentence-transformers>=3.0.0
+langchain-core>=0.3.0
+pypdf>=5.0.0
+python-dotenv>=1.0.1
+requests>=2.32.0
+numpy>=1.26.0
